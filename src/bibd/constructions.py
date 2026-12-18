@@ -186,41 +186,24 @@ def backtracking(
     rng = random.Random(seed)
     order = list(range(len(candidates)))
     rng.shuffle(order)
+    candidate_rank = {candidate_number: rank for rank, candidate_number in enumerate(order)}
 
     pair_coverage = [0] * len(pair_list)
     point_degree = [0] * v
     chosen = []
     nodes = 0
+    exhausted = False
     selected_candidate_mask = [False] * len(candidates)
 
-    def point_remain_possible():
-        for point in range(v):
-            if point_degree[point] > r:
-                return False
-            remaining_blocks = b - len(chosen)
-            if r - point_degree[point] > remaining_blocks:
-                return False
-        return True
-
-    def pair_remain_possible():
-        remaining_blocks = b - len(chosen)
-        for coverage in pair_coverage:
-            if coverage > lam:
-                return False
-            if lam - coverage > remaining_blocks:
-                return False
-        return True
-
     def search(start_index: int) -> list[int] | None:
-        nonlocal nodes
-        nodes += 1
-        if nodes > max_search_nodes:
+        nonlocal nodes, exhausted
+        if nodes >= max_search_nodes:
+            exhausted = True
             return None
+        nodes += 1
         if len(chosen) == b:
             if all(value == lam for value in pair_coverage) and all(degree == r for degree in point_degree):
                 return list(chosen)
-            return None
-        if not point_remain_possible() or not pair_remain_possible():
             return None
 
         feasible = []
@@ -239,8 +222,25 @@ def backtracking(
         if not feasible:
             return None
 
-        feasible.sort(key=lambda item: (-item[0], item[1]))
+        point_options = [0] * v
+        pair_options = [0] * len(pair_list)
         for _, candidate_number in feasible:
+            for point in candidates[candidate_number]:
+                point_options[point] += 1
+            for pair in candidate_pairs[candidate_number]:
+                pair_options[pair] += 1
+
+        remaining_blocks = b - len(chosen)
+        if any(r - point_degree[point] > min(remaining_blocks, point_options[point]) for point in range(v)):
+            return None
+        if any(lam - coverage > min(remaining_blocks, pair_options[pair])
+               for pair, coverage in enumerate(pair_coverage)):
+            return None
+
+        feasible.sort(key=lambda item: (-item[0], candidate_rank[item[1]]))
+        for _, candidate_number in feasible:
+            if exhausted:
+                return None
             candidate = candidates[candidate_number]
             chosen.append(candidate_number)
             selected_candidate_mask[candidate_number] = True
@@ -259,12 +259,15 @@ def backtracking(
                 point_degree[point] -= 1
             selected_candidate_mask[candidate_number] = False
             chosen.pop()
+            if exhausted:
+                return None
         return None
 
     found = search(0)
     if found is None:
         raise BIBDConstructionError(
-            f"Backtracking exhausted or reached max_search_nodes={max_search_nodes} without a valid design"
+            f"Backtracking {'reached' if exhausted else 'exhausted'} after {nodes} search nodes "
+            f"(max_search_nodes={max_search_nodes}) without finding a valid design"
         )
 
     block_indices = [candidates[index] for index in found]

@@ -37,6 +37,11 @@ def test_projective_composite_is_not_claimed():
         create_bibd(np.arange(21), k=5, lam=1, method="projective_plane")
 
 
+def test_auto_skips_composite_projective_order():
+    with pytest.raises(BIBDConstructionError, match="no implemented construction"):
+        create_bibd(np.arange(21), k=5, lam=1)
+
+
 def test_backtracking_v6_k3_lam2_or_bounded_error():
     try:
         first = create_bibd(np.arange(6), k=3, lam=2, method="backtracking", seed=123)
@@ -49,8 +54,20 @@ def test_backtracking_v6_k3_lam2_or_bounded_error():
             create_bibd(np.arange(6), k=3, lam=2, method="backtracking", seed=123)
 
 
+def test_backtracking_enforces_node_limit():
+    with pytest.raises(BIBDConstructionError, match="max_search_nodes=1"):
+        create_bibd(np.arange(6), k=3, lam=2, method="backtracking", max_search_nodes=1)
+
+
 def test_determinism_different_seeds():
     treatments = np.arange(6)
     first = create_bibd(treatments, k=3, lam=2, seed=7)
     second = create_bibd(treatments, k=3, lam=2, seed=7)
     assert np.array_equal(first.blocks, second.blocks)
+
+
+def test_seed_changes_backtracking_tie_breaking():
+    treatments = np.arange(6)
+    first = create_bibd(treatments, k=3, lam=2, method="backtracking", seed=0)
+    second = create_bibd(treatments, k=3, lam=2, method="backtracking", seed=3)
+    assert not np.array_equal(first.blocks, second.blocks)

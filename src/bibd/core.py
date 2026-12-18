@@ -29,6 +29,14 @@ class BIBD:
     r: int
     method: str
 
+    def __post_init__(self) -> None:
+        for field_name in ("treatments", "blocks", "incidence_matrix"):
+            value = getattr(self, field_name)
+            if isinstance(value, np.ndarray):
+                immutable_copy = value.copy()
+                immutable_copy.setflags(write=False)
+                object.__setattr__(self, field_name, immutable_copy)
+
 
 def _same_label(left: np.ndarray, right: np.ndarray) -> bool:
     return np.array_equal(np.asarray(left), np.asarray(right))
@@ -121,30 +129,32 @@ def create_bibd(
                 if candidate * candidate + candidate + 1 == v:
                     q = candidate
                     break
-            if q is not None and k == q + 1 and lam == 1:
+            if q is not None and is_prime(q) and k == q + 1 and lam == 1:
                 design = projective_plane(labels, k, lam, "projective_plane")
 
         if design is None:
             q = math.isqrt(v)
-            if q * q == v and k == q and lam == 1:
+            if q * q == v and is_prime(q) and k == q and lam == 1:
                 design = affine_plane(labels, k, lam, "affine_plane")
 
         if design is None:
             q = v
-            if q >= 7 and q % 4 == 3 and k == (q - 1) // 2 and lam == (q - 3) // 4:
+            if q >= 7 and q % 4 == 3 and is_prime(q) and k == (q - 1) // 2 and lam == (q - 3) // 4:
                 design = hadamard(labels, k, lam, "hadamard")
 
         if design is None:
+            backtracking_failure = None
             if v <= 15 and b <= 200:
                 try:
                     design = backtracking(labels, k, lam, seed, max_search_nodes, "backtracking")
-                except BIBDConstructionError:
-                    pass
+                except BIBDConstructionError as exc:
+                    backtracking_failure = str(exc)
 
         if design is None:
+            detail = f" Backtracking: {backtracking_failure}." if backtracking_failure else ""
             raise BIBDConstructionError(
                 "The necessary conditions are satisfied, but this package has no implemented "
-                "construction for the requested parameters"
+                f"construction for the requested parameters.{detail}"
             )
 
     if validate:
