@@ -16,6 +16,20 @@ def validate_bibd(design: object) -> None:
 
     if not isinstance(treatments, np.ndarray) or not isinstance(blocks, np.ndarray):
         raise BIBDConstructionError("Invalid design: treatments and blocks must be NumPy arrays")
+    if not isinstance(incidence, np.ndarray):
+        raise BIBDConstructionError("Invalid design: incidence_matrix must be a NumPy array")
+    integer_fields = {"v": v, "k": k, "lam": lam, "b": b, "r": r}
+    for name, value in integer_fields.items():
+        if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, np.integer)):
+            raise BIBDConstructionError(f"Invalid design: {name} must be an integer")
+    if v != len(treatments):
+        raise BIBDConstructionError("Invalid design: v must match the number of treatments")
+    if v < 3 or not 2 <= k < v or lam < 1:
+        raise BIBDConstructionError("Invalid design: invalid BIBD parameters")
+    if lam * v * (v - 1) != b * k * (k - 1):
+        raise BIBDConstructionError("Invalid design: b is inconsistent with the BIBD parameter equation")
+    if lam * (v - 1) != r * (k - 1):
+        raise BIBDConstructionError("Invalid design: r is inconsistent with the BIBD parameter equation")
     if treatments.ndim != 1:
         raise BIBDConstructionError("Invalid design: treatments must be one-dimensional")
     if blocks.shape != (b, k):

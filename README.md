@@ -43,22 +43,37 @@ print(design.blocks.shape)  # (7, 3)
 | `projective_plane` | `v = q^2 + q + 1`, `k = q + 1`, `lam = 1`, where q is prime |
 | `affine_plane` | `v = q^2`, `k = q`, `lam = 1`, where q is prime |
 | `hadamard` | `v = q`, `k = (q - 1)/2`, `lam = (q - 3)/4`, where q is prime and q >= 7, q % 4 = 3 |
-| `backtracking` | Small simple designs only: v <= 15 and b <= 200 |
+| `backtracking` | Experimental search for small simple designs only: v <= 15 and b <= 200 |
 
 The `auto` method tries these constructions in the order shown: all subsets, projective plane, affine plane, Hadamard, then bounded backtracking.
 
-Necessary conditions are not sufficient, and this package implements only a finite set of exact constructions plus a bounded small-design search. It does not implement Wilson's existence theorem or a general solver. When no implemented construction applies, `create_bibd` raises `BIBDConstructionError`.
+Necessary conditions are not sufficient, and this package implements only a finite set of exact constructions plus an experimental, bounded small-design search. Backtracking is exponential in the worst case; `max_search_nodes` limits visited search states, not elapsed time or memory. A `seed` makes its candidate tie-breaking deterministic. It is not a general solver. This package does not implement Wilson's existence theorem. When no implemented construction applies, `create_bibd` raises `BIBDConstructionError`.
 
 The package returns simple BIBDs by default and does not support repeated blocks.
+The arrays stored on a returned `BIBD` are read-only copies, so accidental mutation does not invalidate a previously validated design.
 
 The initial version supports finite fields over prime order only. Prime-power finite fields are not supported.
 
 ## Installation
 
+Install from the public repository:
+
 ```bash
+python -m pip install git+https://github.com/KyleAmps/bibd-constructor.git
+```
+
+For development, clone the repository into a regular project folder (not into Python's `site-packages`), create a virtual environment, and install the checkout in editable mode:
+
+```bash
+git clone https://github.com/KyleAmps/bibd-constructor.git
+cd bibd-constructor
+python -m venv .venv
+# Activate .venv for your operating system
 python -m pip install -e ".[test]"
 python -m pytest
 ```
+
+In VS Code, select the `.venv` interpreter for this checkout. Other projects should install the package into their own selected environment rather than modifying `sys.path`.
 
 ## References
 
